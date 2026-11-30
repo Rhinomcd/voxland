@@ -22,7 +22,7 @@ import { Devs } from "@utils/constants";
 import { useTimer } from "@utils/react";
 import { formatDuration } from "@utils/text";
 import definePlugin, { OptionType } from "@utils/types";
-import { React } from "@webpack/common";
+import { useStateFromStores, VoiceStateStore } from "@webpack/common";
 
 import alignedChatInputFix from "./alignedChatInputFix.css?managed";
 
@@ -44,7 +44,10 @@ const settings = definePluginSettings({
     }
 });
 
-
+function useConnectedAt(channelId: string) {
+    const connectedAt = useStateFromStores([VoiceStateStore], () => VoiceStateStore.getVoiceStateForChannel(channelId)?.connectedAt);
+    return connectedAt ? connectedAt * 1000 : null;
+}
 
 export default definePlugin({
     name: "CallTimer",
@@ -62,17 +65,19 @@ export default definePlugin({
             find: '"RTCConnectionMenu"',
             replacement: {
                 match: /("RTCConnectionMenu".{0,300}?lineClamp:1,children:)(\i)(?=,|}\))/,
-                replace: "$1[$2,$self.renderTimer({ channelId: this?.props?.channel?.id })]"
+                replace: "$1[$2,$self.renderTimer({ channelId: arguments[0]?.channel?.id })]"
             }
         },
     ],
 
     renderTimer: ErrorBoundary.wrap(({ channelId }: { channelId: string; }) => {
+        const connectedAt = useConnectedAt(channelId);
+        // also re-renders every second while connectedAt is used
         const time = useTimer({ deps: [channelId] });
 
         return (
             <p style={{ margin: 0, fontFamily: "var(--font-code)" }}>
-                {formatDuration(time, settings.store.format === "human")}
+                {formatDuration(connectedAt ? Math.max(0, Date.now() - connectedAt) : time, settings.store.format === "human")}
             </p>
         );
     }, { noop: true }),
