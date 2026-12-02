@@ -79,7 +79,7 @@ async function getRecentTracks(apiKey: string) {
 async function isKeyError(res: Response) {
     if (res.status !== 403) return false;
     const json = await res.clone().json().catch(() => null);
-    return json?.error !== LastFmError.LoginRequired;
+    return json?.error != null && json.error !== LastFmError.LoginRequired;
 }
 
 async function responseToTrackData(res: Response) {
