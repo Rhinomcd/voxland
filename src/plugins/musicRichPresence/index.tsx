@@ -300,7 +300,7 @@ export default definePlugin({
                     <Flex flexDirection="column" gap="0.5em">
                         <Heading tag="h4">About Last.fm API keys</Heading>
                         <Paragraph>To get an API key, you need a Last.fm Pro subscription ($5/month). If you have Pro, make an API key and enter it into the settings.</Paragraph>
-                        <Paragraph>For people without Pro, Voxland tries to scrape the data from Last.fm. This may be less reliable than using your own API key.</Paragraph>
+                        <Paragraph>For people without Pro, the Voxland desktop app tries to scrape the data from Last.fm. This may be less reliable than using your own API key. The browser extension can't scrape, so it needs an API key.</Paragraph>
                     </Flex>
 
                     <Flex flexDirection="column" gap="0.5em" className={Margins.top20}>

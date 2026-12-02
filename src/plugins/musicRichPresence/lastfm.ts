@@ -77,12 +77,9 @@ async function getRecentTracks(apiKey: string) {
 }
 
 async function isKeyError(res: Response) {
-    if (res.status === 429) return true;
-    if (res.status === 403) {
-        const json = await res.json().catch(() => null);
-        if (json?.error !== LastFmError.LoginRequired) return true;
-    }
-    return false;
+    if (res.status !== 403) return false;
+    const json = await res.clone().json().catch(() => null);
+    return json?.error !== LastFmError.LoginRequired;
 }
 
 async function responseToTrackData(res: Response) {
@@ -116,13 +113,17 @@ export const LastFMScrobbler: ScrobblerBackend = {
     async fetchTrackData(): Promise<TrackData | null> {
         logger.debug("Fetching recent tracks from Last.FM");
         try {
-            if (settings.store.apiKey && settings.store.apiKey !== unusableUserApiKey) {
-                const res = await getRecentTracks(settings.store.apiKey);
-                if (!await isKeyError(res))
-                    return responseToTrackData(res);
-
-                unusableUserApiKey = settings.store.apiKey;
-                logger.debug("User API key is unusable");
+            const { apiKey } = settings.store;
+            if (apiKey && apiKey !== unusableUserApiKey) {
+                const res = await getRecentTracks(apiKey);
+                if (res.status === 429) {
+                    logger.debug("User API key is rate limited");
+                } else if (await isKeyError(res)) {
+                    unusableUserApiKey = apiKey;
+                    logger.debug("User API key is unusable");
+                } else {
+                    return await responseToTrackData(res);
+                }
             }
 
             if (!IS_WEB)
