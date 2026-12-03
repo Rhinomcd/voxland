@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
-import { Margins } from "@utils/margins";
 import { Patch } from "@utils/types";
 import { TextArea, useEffect, useRef, useState } from "@webpack/common";
 
