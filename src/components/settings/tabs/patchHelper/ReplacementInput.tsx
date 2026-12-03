@@ -6,8 +6,8 @@
 
 import { FormSwitch } from "@components/FormSwitch";
 import { Heading } from "@components/Heading";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
-import { Margins } from "@utils/margins";
 import { classes } from "@utils/misc";
 import { ReplaceFn } from "@utils/types";
 import { Parser, TextInput, useEffect, useState } from "@webpack/common";

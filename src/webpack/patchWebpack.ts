@@ -526,6 +526,7 @@ function patchFactory(moduleId: PropertyKey, originalFactory: AnyModuleFactory):
     return patchedFactory as PatchedModuleFactory;
 }
 
+// ContextMenuAPI injects arguments[0], which is a SyntaxError in some contexts (e.g. an arrow function in a class field). The error is expected and harmless.
 export function isSuppressedPatchError(patch: Patch, error: unknown) {
     return patch.plugin === "ContextMenuAPI" && error instanceof SyntaxError && error.message.includes("arguments");
 }

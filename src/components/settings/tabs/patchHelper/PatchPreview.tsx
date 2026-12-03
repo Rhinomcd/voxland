@@ -5,8 +5,8 @@
  */
 
 import { Heading } from "@components/Heading";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
-import { Margins } from "@utils/margins";
 import { applyPatches, ApplyPatchesResult, preparePatch } from "@utils/patches";
 import { makeCodeblock } from "@utils/text";
 import { Patch, PatchReplacement, ReplaceFn } from "@utils/types";
