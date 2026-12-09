@@ -30,7 +30,7 @@ import { classNameFactory } from "@utils/css";
 import { classes } from "@utils/misc";
 import definePlugin, { OptionType } from "@utils/types";
 import type { Channel } from "@vencord/discord-types";
-import { findByCodeLazy, findCssClassesLazy } from "@webpack";
+import { findCssClassesLazy } from "@webpack";
 import { ChannelStore, PermissionsBits, PermissionStore, SelectedChannelStore, Tooltip, VoiceStateStore } from "@webpack/common";
 
 import { HiddenChannelLockScreen } from "./components/HiddenChannelLockScreen";
@@ -38,7 +38,6 @@ import { HiddenChannelLockScreen } from "./components/HiddenChannelLockScreen";
 export const cl = classNameFactory("vc-shc-");
 
 const ChannelListClasses = findCssClassesLazy("modeSelected", "modeMuted", "unread", "icon");
-const getSubscriptionAccess: (channelId: string) => { needSubscriptionToAccess: boolean; } = findByCodeLazy("isRoleSubscriptionTemplatePreviewChannel()?{isSubscriptionGated:");
 
 const enum ShowMode {
     LockIcon,
@@ -435,8 +434,7 @@ export default definePlugin({
                 return false;
             }
 
-            // Discord renders its own subscription prompt for channels locked behind a role subscription
-            return channel != null && this.isHiddenChannel(channel, true) && !getSubscriptionAccess(channel.id).needSubscriptionToAccess;
+            return this.isHiddenChannel(channel, true);
         } catch (e) {
             return false;
         }
