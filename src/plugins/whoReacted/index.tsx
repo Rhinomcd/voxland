@@ -24,9 +24,9 @@ import { Devs } from "@utils/constants";
 import { sleep } from "@utils/misc";
 import { Queue } from "@utils/Queue";
 import { useForceUpdater } from "@utils/react";
-import definePlugin, { OptionType } from "@utils/types";
+import definePlugin, { makeRange, OptionType } from "@utils/types";
 import { CustomEmoji, Message, ReactionEmoji, User } from "@vencord/discord-types";
-import { ChannelStore, Constants, FluxDispatcher, React, RestAPI, useEffect, useLayoutEffect, UserStore, UserSummaryItem } from "@webpack/common";
+import { ChannelStore, Constants, FluxDispatcher, PermissionsBits, PermissionStore, React, RestAPI, useEffect, useLayoutEffect, UserStore, UserSummaryItem } from "@webpack/common";
 
 interface ReactionCacheEntry {
     fetched: boolean;
@@ -37,11 +37,13 @@ interface ReactionProps {
     message: Message;
     emoji: CustomEmoji;
     type: number;
+    count: number;
 }
 
 let Scroll: any = null;
 const queue = new Queue();
 let reactions: Record<string, ReactionCacheEntry> = {};
+const fetchedKeys = new Set<string>();
 
 function fetchReactions(msg: Message, emoji: ReactionEmoji, type: number) {
     const key = emoji.name + (emoji.id ? `:${emoji.id}` : "");
@@ -74,15 +76,27 @@ function fetchReactions(msg: Message, emoji: ReactionEmoji, type: number) {
         .finally(() => sleep(250));
 }
 
-function getReactionsWithQueue(msg: Message, e: ReactionEmoji, type: number) {
+function getReactionsWithQueue(msg: Message, e: ReactionEmoji, type: number, count: number) {
     const key = `${msg.id}:${e.name}:${e.id ?? ""}:${type}`;
     const cache = reactions[key] ??= { fetched: false, users: new Map() };
-    if (!cache.fetched) {
+    if (!cache.fetched || (!fetchedKeys.has(key) && cache.users.size < Math.min(count, 100))) {
         queue.unshift(() => fetchReactions(msg, e, type));
         cache.fetched = true;
+        fetchedKeys.add(key);
     }
 
     return cache.users;
+}
+
+function isChannelReadOnly(channelId: string): boolean {
+    const channel = ChannelStore.getChannel(channelId);
+    if (channel == null || channel.isPrivate()) return false;
+
+    const permission = channel.isThread()
+        ? PermissionsBits.SEND_MESSAGES_IN_THREADS
+        : PermissionsBits.SEND_MESSAGES;
+
+    return !PermissionStore.can(permission, channel);
 }
 
 function handleClickAvatar(event: React.UIEvent<HTMLElement, Event>) {
@@ -124,21 +138,37 @@ const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: true
-    }
+    },
+    reactionLimit: {
+        description: "Only show for messages with at most this many reactions",
+        type: OptionType.SLIDER,
+        markers: makeRange(1, 10),
+        default: 8
+    },
+    reactorLimit: {
+        description: "Only show for reactions with at most this many users who reacted (0 to always show)",
+        type: OptionType.NUMBER,
+        default: 0
+    },
+    disableReadOnlyChannels: {
+        description: "Disable showing for messages sent in channels that you cannot send messages, such as announcement channels",
+        type: OptionType.BOOLEAN,
+        default: false
+    },
 });
 
 export default definePlugin({
     name: "WhoReacted",
     description: "Renders the avatars of users who reacted to a message",
     tags: ["Reactions", "Chat", "Appearance"],
-    authors: [Devs.Ven, Devs.KannaDev, Devs.newwares, Devs.paige],
+    authors: [Devs.Ven, Devs.KannaDev, Devs.newwares, Devs.paige, Devs.BioTomateDE],
     settings,
     patches: [
         {
             find: ",reactionRef:",
             replacement: {
-                match: /(\i)\?null:\(0,\i\.jsx\)\(\i\.\i,{className:\i\.reactionCount,.*?}\),(?<=(emoji:\i,message:\i,type:\i).+?)/,
-                replace: "$&$1?null:$self.renderUsers({$2}),"
+                match: /(\i)\?null:\(0,\i\.jsx\)\(\i\.\i,{className:\i\.reactionCount,value:(\i),.*?}\),(?<=(emoji:\i,message:\i,type:\i).+?)/,
+                replace: "$&$1?null:$self.renderUsers({$3,count:$2}),"
             }
         },
         {
@@ -158,7 +188,7 @@ export default definePlugin({
         }
     ],
 
-    renderUsers: ErrorBoundary.wrap(({ message, emoji, type }: ReactionProps) => {
+    renderUsers: ErrorBoundary.wrap(({ message, emoji, type, count }: ReactionProps) => {
         const forceUpdate = useForceUpdater();
 
         useEffect(() => {
@@ -171,17 +201,23 @@ export default definePlugin({
             return () => FluxDispatcher.unsubscribe("MESSAGE_REACTION_ADD_USERS", cb);
         }, [message.id, forceUpdate]);
 
-        if (message.reactions.length > 10) return null;
+        const { reactionLimit, reactorLimit, disableReadOnlyChannels } = settings.use(["reactionLimit", "reactorLimit", "disableReadOnlyChannels"]);
 
-        const reactionMap = getReactionsWithQueue(message, emoji, type);
+        if (disableReadOnlyChannels && isChannelReadOnly(message.channel_id)) return null;
+        if (message.reactions.length > reactionLimit) return null;
+        if (reactorLimit > 0 && count > reactorLimit) return null;
+
+        const reactionMap = getReactionsWithQueue(message, emoji, type, count);
         let users = Array.from(reactionMap, ([id]) => UserStore.getUser(id)).filter(Boolean);
 
-        if (isPluginEnabled(NoBlockedMessagesPlugin.name))
+        if (isPluginEnabled(NoBlockedMessagesPlugin.name)) {
             users = users.filter(user => !NoBlockedMessagesPlugin.shouldIgnoreUser(user.id));
+        }
 
-        return users.length === 0
-            ? null
-            : <ReactionUsers message={message} users={users} />;
+        if (users.length === 0) return null;
+        if (reactorLimit > 0 && users.length > reactorLimit) return null;
+
+        return <ReactionUsers message={message} users={users} />;
     }, { noop: true }),
 
     setScrollObj(scroll: any) {
@@ -190,5 +226,6 @@ export default definePlugin({
 
     set reactions(value: any) {
         reactions = value;
+        fetchedKeys.clear();
     }
 });
