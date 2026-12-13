@@ -43,6 +43,7 @@ interface ReactionProps {
 let Scroll: any = null;
 const queue = new Queue();
 let reactions: Record<string, ReactionCacheEntry> = {};
+const fetchedKeys = new Set<string>();
 
 function fetchReactions(msg: Message, emoji: ReactionEmoji, type: number) {
     const key = emoji.name + (emoji.id ? `:${emoji.id}` : "");
@@ -75,12 +76,13 @@ function fetchReactions(msg: Message, emoji: ReactionEmoji, type: number) {
         .finally(() => sleep(250));
 }
 
-function getReactionsWithQueue(msg: Message, e: ReactionEmoji, type: number) {
+function getReactionsWithQueue(msg: Message, e: ReactionEmoji, type: number, count: number) {
     const key = `${msg.id}:${e.name}:${e.id ?? ""}:${type}`;
     const cache = reactions[key] ??= { fetched: false, users: new Map() };
-    if (!cache.fetched) {
+    if (!cache.fetched || (!fetchedKeys.has(key) && cache.users.size < Math.min(count, 100))) {
         queue.unshift(() => fetchReactions(msg, e, type));
         cache.fetched = true;
+        fetchedKeys.add(key);
     }
 
     return cache.users;
@@ -205,7 +207,7 @@ export default definePlugin({
         if (message.reactions.length > reactionLimit) return null;
         if (reactorLimit > 0 && count > reactorLimit) return null;
 
-        const reactionMap = getReactionsWithQueue(message, emoji, type);
+        const reactionMap = getReactionsWithQueue(message, emoji, type, count);
         let users = Array.from(reactionMap, ([id]) => UserStore.getUser(id)).filter(Boolean);
 
         if (isPluginEnabled(NoBlockedMessagesPlugin.name)) {
@@ -224,5 +226,6 @@ export default definePlugin({
 
     set reactions(value: any) {
         reactions = value;
+        fetchedKeys.clear();
     }
 });
