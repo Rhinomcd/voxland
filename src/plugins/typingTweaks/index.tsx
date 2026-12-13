@@ -81,7 +81,7 @@ interface SeveralUsersProps {
 export const buildSeveralUsers = ErrorBoundary.wrap(function ({ users, count, guildId }: SeveralUsersProps) {
     return (
         <>
-            {users.slice(0, count).map(user => (
+            {users.slice(0, 2).map(user => (
                 <React.Fragment key={user.id}>
                     <TypingUser user={user} guildId={guildId} />
                     {", "}

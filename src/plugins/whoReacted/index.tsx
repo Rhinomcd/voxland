@@ -37,6 +37,7 @@ interface ReactionProps {
     message: Message;
     emoji: CustomEmoji;
     type: number;
+    count: number;
 }
 
 let Scroll: any = null;
@@ -89,7 +90,11 @@ function isChannelReadOnly(channelId: string): boolean {
     const channel = ChannelStore.getChannel(channelId);
     if (channel == null || channel.isPrivate()) return false;
 
-    return !PermissionStore.can(PermissionsBits.SEND_MESSAGES, channel);
+    const permission = channel.isThread()
+        ? PermissionsBits.SEND_MESSAGES_IN_THREADS
+        : PermissionsBits.SEND_MESSAGES;
+
+    return !PermissionStore.can(permission, channel);
 }
 
 function handleClickAvatar(event: React.UIEvent<HTMLElement, Event>) {
@@ -160,8 +165,8 @@ export default definePlugin({
         {
             find: ",reactionRef:",
             replacement: {
-                match: /(\i)\?null:\(0,\i\.jsx\)\(\i\.\i,{className:\i\.reactionCount,.*?}\),(?<=(emoji:\i,message:\i,type:\i).+?)/,
-                replace: "$&$1?null:$self.renderUsers({$2}),"
+                match: /(\i)\?null:\(0,\i\.jsx\)\(\i\.\i,{className:\i\.reactionCount,value:(\i),.*?}\),(?<=(emoji:\i,message:\i,type:\i).+?)/,
+                replace: "$&$1?null:$self.renderUsers({$3,count:$2}),"
             }
         },
         {
@@ -181,7 +186,7 @@ export default definePlugin({
         }
     ],
 
-    renderUsers: ErrorBoundary.wrap(({ message, emoji, type }: ReactionProps) => {
+    renderUsers: ErrorBoundary.wrap(({ message, emoji, type, count }: ReactionProps) => {
         const forceUpdate = useForceUpdater();
 
         useEffect(() => {
@@ -198,6 +203,7 @@ export default definePlugin({
 
         if (disableReadOnlyChannels && isChannelReadOnly(message.channel_id)) return null;
         if (message.reactions.length > reactionLimit) return null;
+        if (reactorLimit > 0 && count > reactorLimit) return null;
 
         const reactionMap = getReactionsWithQueue(message, emoji, type);
         let users = Array.from(reactionMap, ([id]) => UserStore.getUser(id)).filter(Boolean);
@@ -207,7 +213,7 @@ export default definePlugin({
         }
 
         if (users.length === 0) return null;
-        if (reactorLimit !== 0 && users.length > reactorLimit) return null;
+        if (reactorLimit > 0 && users.length > reactorLimit) return null;
 
         return <ReactionUsers message={message} users={users} />;
     }, { noop: true }),
