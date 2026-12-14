@@ -17,7 +17,7 @@
 */
 
 import { traceFunction } from "@debug/Tracer";
-import { makeLazy, proxyLazy } from "@utils/lazy";
+import { proxyLazy } from "@utils/lazy";
 import { LazyComponent } from "@utils/lazyReact";
 import { Logger } from "@utils/Logger";
 import { canonicalizeMatch, wrapFactorySource } from "@utils/patches";
@@ -783,12 +783,22 @@ export async function extractAndLoadChunks(code: CodeFilter, matcher = DefaultEx
  * Extract and load chunks using their entry point
  * @param code An array of all the code the module factory containing the lazy chunk loading must include
  * @param matcher A RegExp that returns the chunk ids array as the first capture group and the entry point id as the second. Defaults to a matcher that captures the first lazy chunk loading found in the module factory
- * @returns A function that returns a promise that resolves with a boolean whether the chunks were loaded, on first call
+ * @returns A function that returns a promise that resolves with the loaded entry point module or null if it couldn't be loaded
  */
 export function extractAndLoadChunksLazy(code: CodeFilter, matcher = DefaultExtractAndLoadChunksRegex) {
     if (IS_REPORTER) lazyWebpackSearchHistory.push(["extractAndLoadChunks", [code, matcher]]);
 
-    return makeLazy(() => extractAndLoadChunks(code, matcher));
+    let promise: Promise<any> | undefined;
+    return () => (promise ??= extractAndLoadChunks(code, matcher).then(
+        mod => {
+            if (mod == null) promise = undefined;
+            return mod;
+        },
+        err => {
+            promise = undefined;
+            throw err;
+        }
+    ));
 }
 
 /**

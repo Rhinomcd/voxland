@@ -9,7 +9,7 @@ import { openUserProfile } from "@utils/discord";
 import { classes } from "@utils/misc";
 import { areStatesTheSame } from "@utils/react";
 import { findByPropsLazy, findComponentByCodeLazy, findCssClassesLazy } from "@webpack";
-import { Clickable, PresenceStore, SelectedChannelStore, UserStore, useState, useStateFromStores } from "@webpack/common";
+import { ChannelStore, Clickable, GuildChannelStore, PresenceStore, SelectedChannelStore, UserStore, useState, useStateFromStores } from "@webpack/common";
 
 const UserMention = findByPropsLazy("handleUserContextMenu", "react");
 
@@ -45,8 +45,13 @@ export const UserRow = ErrorBoundary.wrap(({ id, guildId }: UserRowProps) => {
             className={classes(PeopleListClasses.peopleListItem, "vc-gp-user-row")}
             onClick={() => openUserProfile(id)}
             onContextMenu={event => {
-                const channelId = SelectedChannelStore.getChannelId(guildId);
-                UserMention.handleUserContextMenu(user, channelId, guildId, event);
+                const selectedChannelId = SelectedChannelStore.getChannelId(guildId);
+                const channelId = (selectedChannelId && ChannelStore.getChannel(selectedChannelId) ? selectedChannelId : undefined)
+                    ?? GuildChannelStore.getDefaultChannel(guildId)?.id
+                    ?? ChannelStore.getChannelIds(guildId)[0];
+                if (channelId) {
+                    UserMention.handleUserContextMenu(user, channelId, guildId, event);
+                }
             }}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
