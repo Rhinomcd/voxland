@@ -156,7 +156,7 @@ export function applyPatches<T = undefined>(
     buildNumber: number,
     { compile, wrapReplace }: ApplyPatchesOptions<T> = {}
 ): ApplyPatchesResult<T> {
-    let code = wrapFactorySource(source);
+    let code: string | undefined;
     let compiled: T | undefined;
 
     const matched: Patch[] = [];
@@ -177,6 +177,7 @@ export function applyPatches<T = undefined>(
         if (!moduleMatches) continue;
         matched.push(patch);
 
+        code ??= wrapFactorySource(source);
         const previousCode = code;
         const previousCompiled = compiled;
         let patchApplied = false;
@@ -187,7 +188,7 @@ export function applyPatches<T = undefined>(
                 match.lastIndex = 0;
             }
 
-            return code.replace(match, replace as string);
+            return code!.replace(match, replace as string);
         };
 
         for (const replacement of [patch.replacement].flat()) {
@@ -246,5 +247,14 @@ export function applyPatches<T = undefined>(
         }
     }
 
-    return { code, compiled, matched, applied, consumed, diagnostics };
+    return {
+        get code() {
+            return code ??= wrapFactorySource(source);
+        },
+        compiled,
+        matched,
+        applied,
+        consumed,
+        diagnostics
+    };
 }
