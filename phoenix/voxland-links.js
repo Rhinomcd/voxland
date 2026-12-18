@@ -13,9 +13,12 @@ function copy(text) {
     }
 }
 
+function isUserId(id) {
+    return typeof id === "string" && /^\d+$/.test(id);
+}
+
 function copyUser(id) {
-    if (typeof id === "string" && /^\d+$/.test(id))
-        copy(`<https://discord.com/users/${id}>`);
+    if (isUserId(id)) copy(`<https://discord.com/users/${id}>`);
 }
 
 phoenix.ui.addMenuAction?.({
@@ -26,7 +29,7 @@ phoenix.ui.addMenuAction?.({
 
 phoenix.ui.addMessageAction({
     label: "Copy Author URL",
-    visible: ({ message }) => Boolean(message?.author?.id),
+    visible: ({ message }) => isUserId(message?.author?.id),
     onPress: ({ message }) => copyUser(message?.author?.id)
 });
 

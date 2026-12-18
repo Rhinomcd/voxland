@@ -33,8 +33,21 @@ it("copies an exact profile URL from a message without user menu support", () =>
     const { copy, actions } = load();
     const author = actions.get("Copy Author URL")!;
     expect(author.visible({})).toBe(false);
+    expect(author.visible({ message: { author: { id: "local" } } })).toBe(false);
     author.onPress({ message: { author: { id: "123456789012345678" } } });
     expect(copy).toHaveBeenCalledWith("<https://discord.com/users/123456789012345678>");
+});
+
+it("uses the user menu when available and reports a missing clipboard tool", () => {
+    const copy = vi.fn(() => { throw new Error("no clipboard"); });
+    const toast = vi.fn();
+    const addMenuAction = vi.fn<(action: { onPress(ctx: { userId: string; }): void; }) => void>();
+    runInNewContext(source, { phoenix: { ui: { copy, toast, addMenuAction, addMessageAction: vi.fn() } } });
+    const [action] = addMenuAction.mock.calls[0];
+    expect(action).toMatchObject({ target: "user", label: "Copy User URL" });
+    action.onPress({ userId: "123456789012345678" });
+    expect(copy).toHaveBeenCalledWith("<https://discord.com/users/123456789012345678>");
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining("wl-clipboard"));
 });
 
 it("keeps original attachment URLs in order and leaves the clipboard alone if the message disappears", () => {
