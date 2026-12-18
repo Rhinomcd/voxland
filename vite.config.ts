@@ -206,6 +206,8 @@ export default defineConfig({
                     "src/utils/apng.ts",
                     "src/utils/intlHash.ts",
                     "browser/userscript.meta.js",
+                    // Sunbird reads metadata only from leading line comments.
+                    "phoenix/voxland-links.js",
                 ],
                 rules: {
                     "simple-header/header": "off",

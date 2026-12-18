@@ -52,6 +52,17 @@ Then point voxland-desktop's `vencordDir` at `dist`, or load `dist/chromium-unpa
 
 If you injected an older Voxland build into Discord with `vp run inject`, reinstall Discord to remove it.
 
+## Discord Phoenix on Linux
+
+The optional [Voxland Links](phoenix/voxland-links.js) plugin ports CopyUserURLs and the link copying part of WebContextMenus to [Sunbird](https://github.com/sunbird-tools/sunbird). Discord Phoenix uses a native UI. The browser extension and the desktop mod still target the web client.
+
+If you already use Phoenix with Sunbird on a test account, choose **Settings > Sunbird > Plugins > + File** and select `phoenix/voxland-links.js`. Client mods violate Discord's terms and can risk your account. This file requests no Sunbird permissions. It uses `wl-copy` on Wayland or `xclip` or `xsel` on X11.
+
+- Right-click a message and choose **Copy Author URL**. Builds with user menus also offer **Copy User URL** on a person.
+- Choose **Copy Attachment Links** to copy original Discord CDN links in order, one per line. Anyone who gets a signed link may be able to open it until it expires.
+
+The actions need cached data. They copy text locally and never send a message. Disable or remove the plugin in Sunbird to remove the actions.
+
 ## Community
 
 Ask questions in [Q&A](https://github.com/Rhinomcd/voxland/discussions/categories/q-a), propose features and plugins in [Ideas](https://github.com/Rhinomcd/voxland/discussions/categories/ideas), and report bugs in [issues](https://github.com/Rhinomcd/voxland/issues). Don't report Voxland bugs to Vencord.
