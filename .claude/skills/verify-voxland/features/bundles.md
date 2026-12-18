@@ -17,6 +17,8 @@ vp run buildWeb --dev
 for browser in chromium firefox; do
     dir=dist/$browser-unpacked
     node --check "$dir/content.js"
+    test -s "$dir/dist/Vencord.js"
+    node --check "$dir/dist/Vencord.js"
     jq -e '.name, .manifest_version' "$dir/manifest.json" > "$evidence/$browser.txt"
     cat "$evidence/$browser.txt"
 done
