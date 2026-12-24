@@ -34,7 +34,7 @@ export default defineConfig({
             },
             {
                 name: "path-alias",
-                specifier: "eslint-plugin-path-alias",
+                specifier: "./scripts/lint/pathAlias.mjs",
             },
             {
                 name: "vite-plus",
