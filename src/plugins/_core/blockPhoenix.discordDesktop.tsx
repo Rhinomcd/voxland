@@ -34,15 +34,15 @@ async function showPhoenixNotice() {
     if (!await window.DiscordNative?.app.canInstallPhoenix?.()) return;
 
     const openSettings = await confirmAction({
-        title: "Vencord disabled Discord Phoenix",
+        title: "Voxland disabled Discord Phoenix",
         subtitle: (
             <>
-                Discord was going to switch you to their new client, but Vencord doesn't work there.
-                If you want to use Phoenix, uninstall Vencord or turn off <strong>Block Discord Phoenix</strong> in Vencord settings.
+                Discord was going to switch you to their new client, but Voxland doesn't work there.
+                If you want to use Phoenix, uninstall Voxland or turn off <strong>Block Discord Phoenix</strong> in Voxland settings.
             </>
         ),
         cancelText: "Got it",
-        confirmText: "Open Vencord Settings",
+        confirmText: "Open Voxland Settings",
         variant: "primary"
     });
 
@@ -54,7 +54,7 @@ async function showPhoenixNotice() {
 
 export default definePlugin({
     name: "BlockPhoenix",
-    description: "Stop Discord from switching to Phoenix, which isn't supported by Vencord",
+    description: "Stop Discord from switching to Phoenix, which isn't supported by Voxland",
     authors: [Devs.Ven],
     required: true,
     startAt: StartAt.DOMContentLoaded,

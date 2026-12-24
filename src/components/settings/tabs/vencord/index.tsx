@@ -78,7 +78,7 @@ function Switches() {
         IS_DISCORD_DESKTOP && {
             key: "blockPhoenix",
             title: "Block Discord Phoenix",
-            description: "Stop Discord from switching to Phoenix, which isn't supported by Vencord",
+            description: "Stop Discord from switching to Phoenix, which isn't supported by Voxland",
             restartRequired: true
         },
         IS_DISCORD_DESKTOP && {
